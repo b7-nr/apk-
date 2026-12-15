@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">سجل الأجهزة</string>
+    <string name="nav_devices">الأجهزة</string>
+    <string name="nav_alerts">التنبيهات</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="sign_in_google">تسجيل الدخول بحساب Google</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="add_device">إضافة جهاز</string>
+    <string name="edit_device">تعديل الجهاز</string>
+    <string name="delete_device">حذف الجهاز</string>
+    <string name="search_devices_hint">ابحث بالاسم، الماركة، الموديل أو الرقم التسلسلي…</string>
+    <string name="notification_channel_name">تنبيهات الضمان والصيانة</string>
+    <string name="notification_channel_desc">تذكيرات قبل انتهاء ضمان الأجهزة ومواعيد الصيانة الدورية.</string>
+    <string name="cd_back">رجوع</string>
+    <string name="cd_copy">نسخ</string>
+    <string name="cd_edit">تعديل</string>
+    <string name="cd_delete">حذف</string>
+    <string name="cd_receipt_photo">صورة الفاتورة</string>
+    <string name="cd_barcode_photo">صورة الباركود</string>
+    <string name="cd_auth_hero">رسم توضيحي للأجهزة المنزلية والذكية مع درع الضمان</string>
+    <string name="cd_empty_devices">رف أجهزة ذكية منظم</string>
+    <string name="cd_dashboard_header">خلفية لوحة الأجهزة</string>
+    <string name="cd_close">إغلاق</string>
+    <string name="cd_clear_search">مسح البحث</string>
+</resources>

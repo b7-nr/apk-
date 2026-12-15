@@ -1,0 +1,6 @@
+{
+  "name": "سجل الأجهزة",
+  "description": "تطبيق لتتبع صيانة وأعطال وضمانات الأجهزة المنزلية والذكية وحفظ الفواتير والملاحظات الفنية مع تنبيهات دورية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

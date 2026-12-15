@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">DeviceLog</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_alerts">Alerts</string>
+    <string name="nav_settings">Settings</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="add_device">Add Device</string>
+    <string name="edit_device">Edit Device</string>
+    <string name="delete_device">Delete Device</string>
+    <string name="search_devices_hint">Search by name, brand, model, or serial…</string>
+    <string name="notification_channel_name">Warranty &amp; Maintenance Alerts</string>
+    <string name="notification_channel_desc">Reminders before device warranties expire or periodic maintenance is due.</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_copy">Copy</string>
+    <string name="cd_edit">Edit</string>
+    <string name="cd_delete">Delete</string>
+    <string name="cd_receipt_photo">Receipt photo</string>
+    <string name="cd_barcode_photo">Barcode photo</string>
+    <string name="cd_auth_hero">Illustration of home and smart devices with a warranty shield</string>
+    <string name="cd_empty_devices">Minimal organized smart home shelf</string>
+    <string name="cd_dashboard_header">Dashboard banner background</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_clear_search">Clear search</string>
+</resources>

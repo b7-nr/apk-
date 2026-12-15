@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidDeviceCategory(category) {
+      return category in ['APPLIANCE', 'NETWORK', 'SMART_HOME', 'PHONE_PC', 'EQUIPMENT', 'OTHER'];
+    }
+
+    function isValidRepairType(entryType) {
+      return entryType in ['FAULT', 'REPAIR', 'PART_CHANGE', 'MAINTENANCE', 'MODIFICATION'];
+    }
+
+    function isValidNoteType(noteType) {
+      return noteType in ['NETWORK', 'FACTORY_RESET', 'MAINTENANCE', 'CONFIG', 'GENERAL'];
+    }
+
+    // Validation blueprint: UserSettings
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.warrantyAlertDays is int && data.warrantyAlertDays >= 1 && data.warrantyAlertDays <= 365 &&
+             data.maintenanceAlertDays is int && data.maintenanceAlertDays >= 1 && data.maintenanceAlertDays <= 180 &&
+             data.notificationsEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation blueprint: Device
+    function isValidDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.category is string && isValidDeviceCategory(data.category) &&
+             isValidOptionalString(data, 'brand', 60) &&
+             isValidOptionalString(data, 'model', 80) &&
+             isValidOptionalString(data, 'serialNumber', 80) &&
+             isValidOptionalString(data, 'barcode', 80) &&
+             isValidOptionalString(data, 'location', 60) &&
+             isValidOptionalString(data, 'storeName', 80) &&
+             isValidOptionalString(data, 'receiptFileName', 160) &&
+             isValidOptionalString(data, 'barcodeFileName', 160) &&
+             isValidOptionalString(data, 'summary', 300) &&
+             data.purchaseDateEpochDay is int && data.purchaseDateEpochDay >= 0 && data.purchaseDateEpochDay <= 100000 &&
+             data.warrantyMonths is int && data.warrantyMonths >= 0 && data.warrantyMonths <= 240 &&
+             data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 10000000 &&
+             data.maintenanceIntervalDays is int && data.maintenanceIntervalDays >= 0 && data.maintenanceIntervalDays <= 1825 &&
+             (!('lastMaintenanceEpochDay' in data) || (data.lastMaintenanceEpochDay is int && data.lastMaintenanceEpochDay >= 0 && data.lastMaintenanceEpochDay <= 100000)) &&
+             data.repairsCount is int && data.repairsCount >= 0 && data.repairsCount <= 100000 &&
+             data.notesCount is int && data.notesCount >= 0 && data.notesCount <= 100000 &&
+             data.totalRepairCost is number && data.totalRepairCost >= 0 && data.totalRepairCost <= 100000000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation blueprint: RepairLog
+    function isValidRepair(data, userId, deviceId) {
+      return data.userId is string && data.userId == userId &&
+             data.deviceId is string && data.deviceId == deviceId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.entryType is string && isValidRepairType(data.entryType) &&
+             data.eventEpochDay is int && data.eventEpochDay >= 0 && data.eventEpochDay <= 100000 &&
+             data.cost is number && data.cost >= 0 && data.cost <= 10000000 &&
+             isValidOptionalString(data, 'technician', 80) &&
+             isValidOptionalString(data, 'details', 1000) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Validation blueprint: TechNote
+    function isValidNote(data, userId, deviceId) {
+      return data.userId is string && data.userId == userId &&
+             data.deviceId is string && data.deviceId == deviceId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.noteType is string && isValidNoteType(data.noteType) &&
+             isValidOptionalString(data, 'content', 1500) &&
+             isValidOptionalString(data, 'quickValue', 200) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Per-user settings profile
+    match /users/{userId}/profile/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       docId == 'settings' &&
+                       incoming().keys().hasAll(['userId', 'warrantyAlertDays', 'maintenanceAlertDays', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'warrantyAlertDays', 'maintenanceAlertDays', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       docId == 'settings' &&
+                       isValidUserSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['warrantyAlertDays', 'maintenanceAlertDays', 'notificationsEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    // Per-user devices collection
+    match /users/{userId}/devices/{deviceId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(deviceId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'category', 'purchaseDateEpochDay', 'warrantyMonths',
+                         'purchasePrice', 'maintenanceIntervalDays', 'repairsCount', 'notesCount',
+                         'totalRepairCost', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'category', 'brand', 'model', 'serialNumber', 'barcode',
+                         'location', 'storeName', 'purchaseDateEpochDay', 'warrantyMonths',
+                         'purchasePrice', 'maintenanceIntervalDays', 'lastMaintenanceEpochDay',
+                         'receiptFileName', 'barcodeFileName', 'summary', 'repairsCount',
+                         'notesCount', 'totalRepairCost', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDevice(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(deviceId) &&
+                       isValidDevice(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: edit device metadata or specs
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'category', 'brand', 'model', 'serialNumber', 'barcode',
+                           'location', 'storeName', 'purchaseDateEpochDay', 'warrantyMonths',
+                           'purchasePrice', 'maintenanceIntervalDays', 'lastMaintenanceEpochDay',
+                           'receiptFileName', 'barcodeFileName', 'summary', 'updatedAt'
+                         ]) ||
+                         // Action: mark maintenance completed
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastMaintenanceEpochDay', 'repairsCount', 'totalRepairCost', 'updatedAt'
+                         ]) ||
+                         // Action: update repair/note aggregate counters
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'repairsCount', 'totalRepairCost', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'notesCount', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(deviceId);
+
+      // Fault & repair logs subcollection
+      match /repairs/{repairId} {
+        allow list: if isOwner(userId) && isValidId(deviceId);
+        allow get: if isOwner(userId) && isValidId(deviceId) && isValidId(repairId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidId(repairId) &&
+                         incoming().keys().hasAll(['userId', 'deviceId', 'title', 'entryType', 'eventEpochDay', 'cost', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'deviceId', 'title', 'entryType', 'eventEpochDay', 'cost', 'technician', 'details', 'createdAt', 'updatedAt']) &&
+                         isValidRepair(incoming(), userId, deviceId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/devices/$(deviceId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidId(repairId) &&
+                         isValidRepair(incoming(), userId, deviceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().deviceId == existing().deviceId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'entryType', 'eventEpochDay', 'cost', 'technician', 'details', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(deviceId) && isValidId(repairId);
+      }
+
+      // Technical notes subcollection
+      match /notes/{noteId} {
+        allow list: if isOwner(userId) && isValidId(deviceId);
+        allow get: if isOwner(userId) && isValidId(deviceId) && isValidId(noteId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll(['userId', 'deviceId', 'title', 'noteType', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'deviceId', 'title', 'noteType', 'content', 'quickValue', 'createdAt', 'updatedAt']) &&
+                         isValidNote(incoming(), userId, deviceId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/devices/$(deviceId));
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         isValidId(noteId) &&
+                         isValidNote(incoming(), userId, deviceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().deviceId == existing().deviceId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'noteType', 'content', 'quickValue', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(deviceId) && isValidId(noteId);
+      }
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "UserSettings": {
+      "title": "User Settings",
+      "description": "Per-user reminder preferences for warranty expiration and periodic maintenance alerts.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "warrantyAlertDays": { "type": "integer", "description": "Days before warranty expiration to alert (1-365)." },
+        "maintenanceAlertDays": { "type": "integer", "description": "Days before periodic maintenance due date to alert (1-180)." },
+        "notificationsEnabled": { "type": "boolean", "description": "Whether local reminder notifications are enabled." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "warrantyAlertDays", "maintenanceAlertDays", "notificationsEnabled", "createdAt", "updatedAt"]
+    },
+    "Device": {
+      "title": "Device",
+      "description": "A tracked home appliance, router, smart home node, phone, computer, or electronic equipment record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Display name of the device (1-100 chars)." },
+        "category": {
+          "type": "string",
+          "enum": ["APPLIANCE", "NETWORK", "SMART_HOME", "PHONE_PC", "EQUIPMENT", "OTHER"],
+          "description": "Device category."
+        },
+        "brand": { "type": "string", "description": "Manufacturer or brand name (0-60 chars)." },
+        "model": { "type": "string", "description": "Model number or name (0-80 chars)." },
+        "serialNumber": { "type": "string", "description": "Hardware serial number (0-80 chars)." },
+        "barcode": { "type": "string", "description": "Barcode or SKU number (0-80 chars)." },
+        "location": { "type": "string", "description": "Room or physical location (0-60 chars)." },
+        "storeName": { "type": "string", "description": "Retailer or vendor name (0-80 chars)." },
+        "purchaseDateEpochDay": { "type": "integer", "description": "Purchase date as UTC epoch day." },
+        "warrantyMonths": { "type": "integer", "description": "Warranty duration in months (0-240)." },
+        "purchasePrice": { "type": "number", "description": "Purchase price (0-10000000)." },
+        "maintenanceIntervalDays": { "type": "integer", "description": "Periodic maintenance interval in days (0 = disabled, max 1825)." },
+        "lastMaintenanceEpochDay": { "type": "integer", "description": "Optional last completed maintenance date as UTC epoch day." },
+        "receiptFileName": { "type": "string", "description": "Optional local filename of stored receipt photo." },
+        "barcodeFileName": { "type": "string", "description": "Optional local filename of stored barcode/label photo." },
+        "summary": { "type": "string", "description": "Optional short description or quick reference summary." },
+        "repairsCount": { "type": "integer", "description": "Denormalized count of repair and fault log entries." },
+        "notesCount": { "type": "integer", "description": "Denormalized count of technical notes." },
+        "totalRepairCost": { "type": "number", "description": "Denormalized cumulative repair cost." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "purchaseDateEpochDay",
+        "warrantyMonths",
+        "purchasePrice",
+        "maintenanceIntervalDays",
+        "repairsCount",
+        "notesCount",
+        "totalRepairCost",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RepairLog": {
+      "title": "Repair Log",
+      "description": "Fault, repair, part replacement, modification, or periodic maintenance entry for a device.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "deviceId": { "type": "string", "description": "Parent device document ID." },
+        "title": { "type": "string", "description": "Short summary of fault or repair (1-120 chars)." },
+        "entryType": {
+          "type": "string",
+          "enum": ["FAULT", "REPAIR", "PART_CHANGE", "MAINTENANCE", "MODIFICATION"],
+          "description": "Type of maintenance/fault record."
+        },
+        "eventEpochDay": { "type": "integer", "description": "Event date as UTC epoch day." },
+        "cost": { "type": "number", "description": "Repair or part cost (0-10000000)." },
+        "technician": { "type": "string", "description": "Optional technician or service center name (0-80 chars)." },
+        "details": { "type": "string", "description": "Optional detailed description of what changed or was replaced (0-1000 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "deviceId", "title", "entryType", "eventEpochDay", "cost", "createdAt", "updatedAt"]
+    },
+    "TechNote": {
+      "title": "Technical Note",
+      "description": "Technical note for a device such as network config, factory reset code, or periodic maintenance instructions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "deviceId": { "type": "string", "description": "Parent device document ID." },
+        "title": { "type": "string", "description": "Title of the technical note (1-100 chars)." },
+        "noteType": {
+          "type": "string",
+          "enum": ["NETWORK", "FACTORY_RESET", "MAINTENANCE", "CONFIG", "GENERAL"],
+          "description": "Category of technical note."
+        },
+        "content": { "type": "string", "description": "Full technical note body (0-1500 chars)." },
+        "quickValue": { "type": "string", "description": "Optional quick-copy code, IP, SSID, or reset PIN (0-200 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "deviceId", "title", "noteType", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "Stores user-specific notification and alert threshold preferences under docId 'settings'."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/Device" },
+      "description": "Stores all devices owned by the authenticated user."
+    },
+    "/users/{userId}/devices/{deviceId}/repairs/{repairId}": {
+      "schema": { "$ref": "#/entities/RepairLog" },
+      "description": "Stores fault, repair, replacement, and maintenance logs for a specific device."
+    },
+    "/users/{userId}/devices/{deviceId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/TechNote" },
+      "description": "Stores technical notes, network settings, and reset codes for a specific device."
+    }
+  }
+}
